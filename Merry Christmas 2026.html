@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026年 圣诞快乐 Merry Christmas</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#151a33;font-family:"Segoe UI","Microsoft YaHei",sans-serif;color:#fff}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+h1{position:fixed;top:12px;left:0;right:0;margin:0;text-align:center;pointer-events:none;font-size:clamp(20px,4.5vw,40px);color:#ffe9a0;text-shadow:0 0 16px #ffcf5a}
+h1 span{display:block;font-family:"Segoe Script",cursive;color:#fff;font-size:.8em;text-shadow:0 0 14px #7fd4ff}
+#bar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;white-space:nowrap}
+button{background:#fff;color:#1d2347;border:0;border-radius:20px;padding:9px 15px;font:600 13px inherit;cursor:pointer}
+#view{position:fixed;inset:0;background:#000c;display:none;place-items:center}
+#view img{max-width:88vw;max-height:80vh;border:8px solid #fff;border-radius:12px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<h1>2026年 圣诞快乐<span>Merry Christmas</span></h1>
+<div id="bar">
+  <button id="add">Tambah foto (0/10)</button>
+  <button id="del">Hapus foto</button>
+</div>
+<input id="file" type="file" accept="image/*" multiple hidden>
+<div id="view"><img alt="foto hiasan"></div>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const $=s=>document.querySelector(s);
+let W,H,formed=false,mix=0,ang=0,vel=.004,zoom=1,T=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);resize();
+
+const R=Math.random,pick=a=>a[R()*a.length|0];
+const P=[];
+// titik: posisi pohon (x,y,z) dan posisi terpencar (sx,sy,sz)
+function add(x,y,z,c,r){P.push({x,y,z,c,r,sx:(R()-.5)*2.6,sy:R()*1.3-.15,sz:(R()-.5)*2,p:R()*6.28})}
+// daun: 5 tingkat
+for(let i=0;i<3200;i++){
+  const t=Math.sqrt(R()),tier=(t*5)%1,a=R()*6.283;
+  const rad=(.05+t*.8)*(.5+tier*.5)*(.55+.45*Math.sqrt(R()));
+  const snow=tier>.82;
+  add(Math.cos(a)*rad*.5,.08+t*.78,Math.sin(a)*rad*.5,
+      snow?pick(['#fff','#eaf6ff','#cfeaff']):pick(['#f59ac4','#f7b6d8','#5b7cf0','#3c56c8','#7fd4ff','#b59af5']),snow?2.6:2.1);
+}
+// pita emas melingkar
+for(let i=0;i<450;i++){const t=i/450,a=t*25,r=(.07+t*.8)*.52;add(Math.cos(a)*r,.1+t*.76,Math.sin(a)*r,'#ffe27a',1.6)}
+// bintang
+for(let i=0;i<300;i++){
+  const k=R()*10|0,f=R(),s=Math.sqrt(R());
+  const pt=j=>{const a=j*Math.PI/5-Math.PI/2,r=j%2?.032:.075;return[Math.cos(a)*r,Math.sin(a)*r]};
+  const A=pt(k),B=pt(k+1);
+  add((A[0]+(B[0]-A[0])*f)*s,.045+(A[1]+(B[1]-A[1])*f)*s,(R()-.5)*.02,pick(['#ffe16b','#fff3b0']),2.2);
+}
+// hamparan salju
+for(let i=0;i<800;i++){const a=R()*6.283,r=Math.sqrt(R())*.5;add(Math.cos(a)*r,.93+R()*.035,Math.sin(a)*r,pick(['#fff','#dcefff']),2.4)}
+// kado
+[['#f48fbc','#4a63d8',0],['#ffc773','#4a63d8',2.1],['#9ff0b8','#ffe16b',4.2]].forEach(([c,p,a])=>{
+  const cx=Math.cos(a)*.3,cz=Math.sin(a)*.3;
+  for(let i=0;i<220;i++){const u=R()-.5,v=R(),w=R()<.5?-.5:.5,side=R()<.5;
+    add(cx+(side?u:w)*.11,.85+v*.09,cz+(side?w:u)*.11,Math.abs(u)<.1?p:c,2)}
+});
+
+// foto: posisi gantung tetap, diselang-seling di sekeliling pohon
+const orn=[];
+function addPhoto(src){
+  if(orn.length>=10)return;
+  const img=new Image();
+  img.onload=()=>{
+    const i=orn.length,t=[.34,.5,.66,.78,.42,.58,.72,.82,.26,.62][i],a=i*2.4+1.2,r=(.05+t*.8)*.5+.03;
+    orn.push({img,x:Math.cos(a)*r,y:t,z:Math.sin(a)*r,sx:(R()-.5)*1.6,sy:.15+R()*.7,sz:(R()-.5),p:R()*6});
+    label();
+  };
+  img.src=src;
+}
+function label(){$('#add').textContent=`Tambah foto (${orn.length}/10)`}
+function save(){try{localStorage.setItem('xmasFoto',JSON.stringify(orn.map(o=>o.img.src)))}catch(e){}}
+try{JSON.parse(localStorage.getItem('xmasFoto')||'[]').forEach(addPhoto)}catch(e){}
+
+$('#add').onclick=()=>$('#file').click();
+$('#del').onclick=()=>{orn.pop();label();save()};
+$('#file').onchange=e=>{
+  [...e.target.files].slice(0,10-orn.length).forEach(f=>{
+    const url=URL.createObjectURL(f),im=new Image();
+    im.onload=()=>{ // potong persegi dan perkecil
+      const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=400;
+      c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,400,400);
+      URL.revokeObjectURL(url);addPhoto(c.toDataURL('image/jpeg',.82));setTimeout(save,200);
+    };
+    im.onerror=()=>alert('Foto "'+f.name+'" tidak bisa dibuka. Pakai JPG atau PNG.');
+    im.src=url;
+  });
+  e.target.value='';
+};
+
+// interaksi: geser = putar, klik = pencar/bentuk, scroll = zoom
+let down=null,hits=[];
+cv.onpointerdown=e=>{down={x:e.clientX,last:e.clientX,y:e.clientY,moved:false};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!down)return;
+  if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)down.moved=true;
+  if(down.moved){vel=(e.clientX-down.last)*.008;ang+=vel}down.last=e.clientX};
+cv.onpointerup=e=>{if(down&&!down.moved){
+    const h=[...hits].reverse().find(h=>Math.hypot(e.clientX-h.x,e.clientY-h.y)<h.r);
+    if(h){$('#view img').src=h.src;$('#view').style.display='grid'}else formed=!formed;
+  }down=null};
+cv.onpointercancel=()=>down=null;
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.min(1.6,Math.max(.6,zoom-e.deltaY*.001))},{passive:false});
+$('#view').onclick=()=>$('#view').style.display='none';
+
+const snow=Array.from({length:130},()=>({x:R(),y:R(),r:R()*1.8+.4,v:R()*.0009+.0003}));
+function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function oval(x,y,rx,ry,c,a=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,a,0,7);g.fill()}
+function tri(c,...p){g.fillStyle=c;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.fill()}
+function line(c,w,x1,y1,cx,cy,x2,y2){g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x1,y1);g.quadraticCurveTo(cx,cy,x2,y2);g.stroke()}
+
+// teman natal: Rumi si panda merah dan Tomi si pinguin
+function buddy(x,y,s,type,happy){
+  const t=T*.12+(type?1.6:0),jump=happy?Math.abs(Math.sin(t))*30:0;
+  g.save();g.translate(x,y);g.scale(s/100,s/100);
+  oval(0,4,48-jump*.5,7,'#0005');
+  g.translate(0,-jump);g.rotate(happy?Math.sin(t)*.14:0);
+  const body=type?'#34406b':'#e2793f',belly=type?'#fff':'#fff0dc',up=happy?-30-Math.sin(t*2)*10:22;
+  if(!type)for(let i=0;i<6;i++)oval(34+i*8,-20-i*(happy?7:1),14,12,i%2?'#8a3f25':'#e2793f');
+  oval(-20,-3,15,8,type?'#ffad42':'#6b3425');oval(20,-3,15,8,type?'#ffad42':'#6b3425');
+  oval(0,-40,38,38,body);oval(0,-36,25,29,belly);
+  if(type){ // baju rajut hijau
+    oval(0,-33,36,27,'#2e9e5b');
+    for(let i=-24;i<=24;i+=12)line('#7fd8a0',2,i,-50,i+5,-33,i,-14);
+  }
+  line(type?'#2e9e5b':'#6b3425',13,-30,-48,-48,-44,-52,-48+up);
+  line(type?'#2e9e5b':'#6b3425',13,30,-48,48,-44,52,-48+up);
+  g.translate(0,happy?0:8);
+  if(!type){
+    tri(body,-40,-105,-44,-138,-14,-120);tri(body,40,-105,44,-138,14,-120);
+    tri(belly,-35,-112,-38,-128,-22,-119);tri(belly,35,-112,38,-128,22,-119);
+  }
+  oval(0,-92,42,35,body);
+  if(type){oval(-13,-90,19,22,'#fff');oval(13,-90,19,22,'#fff')}
+  else{oval(-21,-83,17,13,belly);oval(21,-83,17,13,belly);oval(0,-78,15,11,belly)}
+  [-15,15].forEach(e=>{
+    if(happy)line('#222',4,e-6,-92,e,-102,e+6,-92);
+    else{dot(e,-92,4.5,'#222');line('#222',3,e-7,-100-(e<0?0:6),e,-105,e+7,-100-(e<0?6:0));
+      oval(e,-80+(T%40)*.5,3,5,'#8fd3ff')}
+  });
+  oval(-27,-81,7,4,'#ff8fa8aa');oval(27,-81,7,4,'#ff8fa8aa');
+  if(type)tri('#ffad42',-9,-82,9,-82,0,-72);else dot(0,-83,4,'#3a211b');
+  line('#3a211b',3,-8,happy?-72:-64,0,happy?-62:-74,8,happy?-72:-64);
+  if(!type){ // syal merah
+    line('#d9293f',14,-30,-64,0,-48,30,-64);line('#d9293f',13,17,-58,22,-40,18+(happy?Math.sin(t*2)*9:0),-25);
+  }
+  // topi natal
+  tri('#d9293f',-28,-118,2,-160,happy?38:48,happy?-145:-126,28,-118);
+  line('#fff',12,-29,-118,0,-128,29,-118);dot(happy?39:49,happy?-143:-123,9,'#fff');
+  g.restore();
+  g.fillStyle='#fff';g.font='600 13px Segoe UI';g.textAlign='center';
+  g.fillText((type?'Tomi':'Rumi')+(happy?' 🎉':' 🥺'),x,y+20);
+}
+
+function frame(){
+  T++;
+  mix+=((formed?1:0)-mix)*.045;
+  if(!down){ang+=vel;vel+=(.004-vel)*.02}
+  const bg=g.createRadialGradient(W/2,H*.55,10,W/2,H*.55,Math.max(W,H)*.7);
+  bg.addColorStop(0,'#35527a');bg.addColorStop(1,'#12152b');
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  snow.forEach(s=>{s.y=(s.y+s.v)%1;dot(s.x*W+Math.sin(T*.01+s.r*9)*8,s.y*H,s.r,'#fff9')});
+
+  const th=Math.min(H*.64,W*1.35)*zoom,top=H/2-th/2+H*.01;
+  const cos=Math.cos(ang),sin=Math.sin(ang),m=mix*mix*(3-2*mix);
+  const proj=o=>{
+    const f=(1-m)*.03,x=o.sx+(o.x-o.sx)*m+Math.sin(T*.02+o.p)*f,y=o.sy+(o.y-o.sy)*m+Math.cos(T*.017+o.p)*f,z=o.sz+(o.z-o.sz)*m;
+    const rx=x*cos-z*sin,rz=x*sin+z*cos,k=2.5/(2.5+rz);
+    return{X:W/2+rx*th*k,Y:top+th*.5+(y-.5)*th*k,k,z:rz,o};
+  };
+  const all=P.map(proj).concat(orn.map(o=>Object.assign(proj(o),{ph:true}))).sort((a,b)=>b.z-a.z);
+  hits=[];
+  const sc=th/600;
+  for(const q of all){
+    if(!q.ph){
+      const r=q.o.r*q.k*Math.max(.7,sc*1.4);
+      g.globalAlpha=Math.max(.35,Math.min(1,.8-q.z));
+      dot(q.X,q.Y,r,q.o.c);continue;
+    }
+    g.globalAlpha=1;
+    const r=Math.max(20,th*.052)*q.k,sw=Math.sin(T*.04+q.o.p)*.18,
+          x=q.X+Math.sin(sw)*r*1.6,y=q.Y+Math.cos(sw)*r*1.6;
+    line('#ffe27a',1.5,q.X,q.Y,q.X,q.Y,x,y-r);
+    g.save();g.beginPath();g.arc(x,y,r,0,7);g.clip();g.drawImage(q.o.img,x-r,y-r,r*2,r*2);g.restore();
+    g.strokeStyle='#ffe27a';g.lineWidth=3;g.beginPath();g.arc(x,y,r,0,7);g.stroke();
+    dot(x,y-r,4,'#e8445a');
+    hits.push({x,y,r,src:q.o.img.src});
+  }
+  g.globalAlpha=1;
+  const s=Math.max(46,Math.min(W*.16,H*.14,115)),bx=Math.max(s*.75,W*.14);
+  buddy(bx,H-78,s,0,formed);buddy(W-bx,H-78,s,1,formed);
+  g.fillStyle='#cfe3ff';g.font='13px Segoe UI';g.textAlign='center';
+  g.fillText(formed?'Klik untuk memencarkan, geser untuk memutar':'Klik untuk membentuk pohon',W/2,H-55);
+  requestAnimationFrame(frame);
+}
+frame();
+setTimeout(()=>formed=true,1500);
+</script>
+</body>
+</html>
